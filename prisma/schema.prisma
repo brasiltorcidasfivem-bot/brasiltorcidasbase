@@ -1,0 +1,488 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ═══════════════════════════════════════════
+// ENUMS
+// ═══════════════════════════════════════════
+
+enum UserRole {
+  ADMIN_PRINCIPAL
+  ADMIN
+  COLABORADOR
+  VISUALIZADOR
+}
+
+enum TipoTransacao {
+  ENTRADA
+  SAIDA
+  TRANSFERENCIA
+}
+
+enum StatusTransacao {
+  PENDENTE
+  PAGO
+  CANCELADO
+  AGENDADO
+}
+
+enum StatusProjeto {
+  PLANEJAMENTO
+  EM_ANDAMENTO
+  PAUSADO
+  CONCLUIDO
+  CANCELADO
+}
+
+enum StatusTarefa {
+  BACKLOG
+  PENDENTE
+  EM_ANDAMENTO
+  REVISAO
+  CONCLUIDA
+  CANCELADA
+}
+
+enum Prioridade {
+  BAIXA
+  MEDIA
+  ALTA
+  URGENTE
+}
+
+enum StatusLive {
+  PLANEJADA
+  AO_VIVO
+  CONCLUIDA
+  CANCELADA
+}
+
+enum TipoVideo {
+  VIDEO
+  SHORT
+  CORTE
+  REACT
+}
+
+enum StatusVideo {
+  IDEIA
+  PLANEJADO
+  GRAVANDO
+  EDITANDO
+  AGUARDANDO_PUBLICACAO
+  PUBLICADO
+  CANCELADO
+}
+
+// ═══════════════════════════════════════════
+// USERS & AUTH
+// ═══════════════════════════════════════════
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      UserRole @default(VISUALIZADOR)
+  avatar    String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sessions         Session[]
+  contasBancarias  ContaBancaria[]
+  transacoes       Transacao[]
+  categoriasFinanceiras CategoriaFinanceira[]
+  metasFinanceiras MetaFinanceira[]
+  projetos         Projeto[]
+  tarefas          Tarefa[]
+  servicos         Servico[]
+  servidores       Servidor[]
+  lives            Live[]
+  videos           Video[]
+  habitos          Habito[]
+  eventos          Evento[]
+  notas            Nota[]
+  membrosEquipe    MembroEquipe[]
+  ideias           Ideia[]
+  logsAcesso       LogAcesso[]
+
+  @@map("users")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expires      DateTime
+  createdAt    DateTime @default(now())
+
+  @@map("sessions")
+}
+
+// ═══════════════════════════════════════════
+// SYSTEM SETTINGS
+// ═══════════════════════════════════════════
+
+model SystemSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  tipo      String   @default("string")
+  grupo     String?
+  label     String?
+  descricao String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("system_settings")
+}
+
+model ModuloConfig {
+  id       String  @id @default(cuid())
+  nome     String  @unique
+  label    String
+  icone    String?
+  ativo    Boolean @default(true)
+  ordem    Int     @default(0)
+  caminho  String
+
+  @@map("modulo_configs")
+}
+
+// ═══════════════════════════════════════════
+// FINANCEIRO
+// ═══════════════════════════════════════════
+
+model ContaBancaria {
+  id        String   @id @default(cuid())
+  nome      String
+  tipo      String
+  banco     String?
+  agencia   String?
+  conta     String?
+  saldo     Decimal  @default(0) @db.Decimal(15, 2)
+  cor       String   @default("#F97316")
+  ativo     Boolean  @default(true)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  transacoes Transacao[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("contas_bancarias")
+}
+
+model CategoriaFinanceira {
+  id         String        @id @default(cuid())
+  nome       String
+  tipo       TipoTransacao
+  cor        String        @default("#F97316")
+  icone      String?
+  userId     String
+  user       User          @relation(fields: [userId], references: [id])
+  transacoes Transacao[]
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@map("categorias_financeiras")
+}
+
+model Transacao {
+  id           String              @id @default(cuid())
+  descricao    String
+  valor        Decimal             @db.Decimal(15, 2)
+  tipo         TipoTransacao
+  data         DateTime
+  status       StatusTransacao     @default(PENDENTE)
+  contaId      String
+  conta        ContaBancaria       @relation(fields: [contaId], references: [id])
+  categoriaId  String?
+  categoria    CategoriaFinanceira? @relation(fields: [categoriaId], references: [id])
+  recorrente   Boolean             @default(false)
+  parcelas     Int?
+  parcelaAtual Int?
+  observacoes  String?
+  userId       String
+  user         User                @relation(fields: [userId], references: [id])
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  @@index([userId, data])
+  @@index([userId, tipo])
+  @@map("transacoes")
+}
+
+model MetaFinanceira {
+  id          String   @id @default(cuid())
+  nome        String
+  valor       Decimal  @db.Decimal(15, 2)
+  valorAtual  Decimal  @default(0) @db.Decimal(15, 2)
+  dataAlvo    DateTime?
+  concluida   Boolean  @default(false)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("metas_financeiras")
+}
+
+// ═══════════════════════════════════════════
+// PROJETOS & NEGÓCIOS
+// ═══════════════════════════════════════════
+
+model Projeto {
+  id            String        @id @default(cuid())
+  nome          String
+  descricao     String?
+  imagem        String?
+  categoria     String?
+  status        StatusProjeto @default(PLANEJAMENTO)
+  orcamento     Decimal?      @db.Decimal(15, 2)
+  investimento  Decimal?      @db.Decimal(15, 2)
+  receita       Decimal?      @db.Decimal(15, 2)
+  dataInicio    DateTime?
+  dataFim       DateTime?
+  cor           String        @default("#F97316")
+  responsavelId String
+  responsavel   User          @relation(fields: [responsavelId], references: [id])
+  tarefas       Tarefa[]
+  membros       MembroEquipe[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@map("projetos")
+}
+
+model Tarefa {
+  id              String       @id @default(cuid())
+  titulo          String
+  descricao       String?
+  status          StatusTarefa @default(PENDENTE)
+  prioridade      Prioridade   @default(MEDIA)
+  dataVencimento  DateTime?
+  concluida       Boolean      @default(false)
+  projetoId       String?
+  projeto         Projeto?     @relation(fields: [projetoId], references: [id])
+  responsavelId   String
+  responsavel     User         @relation(fields: [responsavelId], references: [id])
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([responsavelId, status])
+  @@map("tarefas")
+}
+
+model MembroEquipe {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  projetoId String
+  projeto   Projeto  @relation(fields: [projetoId], references: [id])
+  cargo     String?
+  createdAt DateTime @default(now())
+
+  @@unique([userId, projetoId])
+  @@map("membros_equipe")
+}
+
+// ═══════════════════════════════════════════
+// PROGRAMAÇÃO & SERVIDORES
+// ═══════════════════════════════════════════
+
+model Servico {
+  id          String   @id @default(cuid())
+  nome        String
+  descricao   String?
+  tecnologias String[]
+  status      String   @default("em_desenvolvimento")
+  versao      String?
+  repositorio String?
+  urlProducao String?
+  urlDev      String?
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  bugs        Bug[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("servicos")
+}
+
+model Bug {
+  id          String     @id @default(cuid())
+  titulo      String
+  descricao   String?
+  status      String     @default("aberto")
+  prioridade  Prioridade @default(MEDIA)
+  servicoId   String
+  servico     Servico    @relation(fields: [servicoId], references: [id])
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@map("bugs")
+}
+
+model Servidor {
+  id                 String   @id @default(cuid())
+  nome               String
+  endereco           String?
+  sistemaOperacional String?
+  finalidade         String?
+  status             String   @default("ativo")
+  observacoes        String?
+  linkGerenciamento  String?
+  userId             String
+  user               User     @relation(fields: [userId], references: [id])
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@map("servidores")
+}
+
+// ═══════════════════════════════════════════
+// LIVES & CONTEÚDO
+// ═══════════════════════════════════════════
+
+model Live {
+  id            String     @id @default(cuid())
+  titulo        String
+  plataforma    String
+  dataHora      DateTime
+  duracao       Int?
+  status        StatusLive @default(PLANEJADA)
+  visualizacoes Int?
+  receita       Decimal?   @db.Decimal(15, 2)
+  link          String?
+  notas         String?
+  userId        String
+  user          User       @relation(fields: [userId], references: [id])
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@map("lives")
+}
+
+model Video {
+  id             String      @id @default(cuid())
+  titulo         String
+  plataforma     String
+  tipo           TipoVideo
+  status         StatusVideo @default(IDEIA)
+  dataPublicacao DateTime?
+  link           String?
+  visualizacoes  Int?
+  miniatura      String?
+  notas          String?
+  userId         String
+  user           User        @relation(fields: [userId], references: [id])
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@map("videos")
+}
+
+model Ideia {
+  id        String   @id @default(cuid())
+  titulo    String
+  descricao String?
+  categoria String?
+  prioridade Prioridade @default(MEDIA)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("ideias")
+}
+
+// ═══════════════════════════════════════════
+// ROTINA & PRODUTIVIDADE
+// ═══════════════════════════════════════════
+
+model Habito {
+  id         String          @id @default(cuid())
+  nome       String
+  descricao  String?
+  frequencia String          @default("diario")
+  meta       Int             @default(1)
+  cor        String          @default("#F97316")
+  icone      String?
+  ativo      Boolean         @default(true)
+  userId     String
+  user       User            @relation(fields: [userId], references: [id])
+  registros  RegistroHabito[]
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@map("habitos")
+}
+
+model RegistroHabito {
+  id        String   @id @default(cuid())
+  habitoId  String
+  habito    Habito   @relation(fields: [habitoId], references: [id], onDelete: Cascade)
+  data      DateTime
+  completo  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([habitoId, data])
+  @@map("registros_habitos")
+}
+
+model Evento {
+  id          String    @id @default(cuid())
+  titulo      String
+  descricao   String?
+  dataInicio  DateTime
+  dataFim     DateTime?
+  local       String?
+  tipo        String?
+  cor         String    @default("#F97316")
+  diaInteiro  Boolean   @default(false)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([userId, dataInicio])
+  @@map("eventos")
+}
+
+model Nota {
+  id        String   @id @default(cuid())
+  titulo    String
+  conteudo  String
+  tags      String[]
+  fixada    Boolean  @default(false)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("notas")
+}
+
+// ═══════════════════════════════════════════
+// LOGS
+// ═══════════════════════════════════════════
+
+model LogAcesso {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  ip        String?
+  userAgent String?
+  acao      String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("logs_acesso")
+}
