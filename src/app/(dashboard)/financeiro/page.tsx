@@ -7,15 +7,19 @@ import { FinanceiroContent } from "./FinanceiroContent";
 async function getFinanceiroData(userId: string) {
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
 
-  const [contas, categorias, transacoes] = await Promise.all([
+  const [contas, categorias, transacoes, metas] = await Promise.all([
     prisma.contaBancaria.findMany({ where: { userId, ativo: true }, orderBy: { nome: "asc" } }),
     prisma.categoriaFinanceira.findMany({ where: { userId }, orderBy: [{ tipo: "asc" }, { nome: "asc" }] }),
     prisma.transacao.findMany({
       where: { userId, data: { gte: startOfMonth, lte: endOfMonth } },
       include: { categoria: true, conta: true },
       orderBy: { data: "desc" },
+    }),
+    prisma.metaFinanceira.findMany({
+      where: { userId },
+      orderBy: [{ concluida: "asc" }, { createdAt: "desc" }],
     }),
   ]);
 
@@ -31,8 +35,16 @@ async function getFinanceiroData(userId: string) {
     valor: Number(t.valor),
     data: t.data.toISOString(),
   }));
+  const metasSer = metas.map(m => ({
+    ...m,
+    valor: Number(m.valor),
+    valorAtual: Number(m.valorAtual),
+    dataAlvo: m.dataAlvo?.toISOString() ?? null,
+    createdAt: m.createdAt.toISOString(),
+    updatedAt: m.updatedAt.toISOString(),
+  }));
 
-  return { contas: contasSer, categorias, transacoes: transacoesSer, totalSaldo, entradas, saidas, pendentes };
+  return { contas: contasSer, categorias, transacoes: transacoesSer, metas: metasSer, totalSaldo, entradas, saidas, pendentes };
 }
 
 export default async function FinanceiroPage() {
