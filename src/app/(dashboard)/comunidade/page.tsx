@@ -11,6 +11,8 @@ async function getData() {
   const membros = await prisma.user.findMany({
     select: {
       id: true, name: true, email: true, role: true, active: true, avatar: true, createdAt: true,
+      bio: true, youtube: true, tiktok: true, instagram: true,
+      kwai: true, twitter: true, twitch: true, facebook: true,
       _count: { select: { tarefas: true, projetos: true, lives: true, videos: true } },
       logsAcesso: { orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
       membrosEquipe: { select: { projeto: { select: { nome: true, status: true, cor: true } } }, take: 5 },
@@ -24,12 +26,9 @@ async function getData() {
 
   return {
     membros: membros.map(m => ({
-      id: m.id,
-      name: m.name,
-      email: m.email,
-      role: m.role,
-      active: m.active,
-      avatar: m.avatar,
+      id: m.id, name: m.name, email: m.email, role: m.role, active: m.active, avatar: m.avatar,
+      bio: m.bio, youtube: m.youtube, tiktok: m.tiktok, instagram: m.instagram,
+      kwai: m.kwai, twitter: m.twitter, twitch: m.twitch, facebook: m.facebook,
       createdAt: m.createdAt.toISOString(),
       ultimoAcesso: m.logsAcesso[0]?.createdAt.toISOString() ?? null,
       totalTarefas: m._count.tarefas,
@@ -47,7 +46,7 @@ export default async function ComunidadePage() {
   const data = await getData();
   return (
     <div className="flex flex-col h-full">
-      <Header title="Comunidade" subtitle="Gerencie membros, papéis e atividade da equipe" />
+      <Header title="Comunidade" subtitle="Gerencie membros, papéis e redes sociais da equipe" />
       <ComunidadeContent data={data} currentUserId={session!.user.id} currentUserRole={session!.user.role} />
     </div>
   );

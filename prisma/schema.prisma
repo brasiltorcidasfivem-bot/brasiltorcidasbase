@@ -91,6 +91,14 @@ model User {
   role      UserRole @default(VISUALIZADOR)
   avatar    String?
   active    Boolean  @default(true)
+  bio       String?
+  youtube   String?
+  tiktok    String?
+  instagram String?
+  kwai      String?
+  twitter   String?
+  twitch    String?
+  facebook  String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
