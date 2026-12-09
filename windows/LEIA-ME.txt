@@ -1,0 +1,58 @@
+╔══════════════════════════════════════════════════════════╗
+║           LIFE OS — Versão Windows (Teste Local)         ║
+╚══════════════════════════════════════════════════════════╝
+
+REQUISITO ÚNICO:
+  Docker Desktop para Windows
+  Download: https://www.docker.com/products/docker-desktop/
+  (Windows 10 64-bit ou Windows 11 — requer WSL2 ou Hyper-V)
+
+════════════════════════════════════════════════════════════
+ PRIMEIRA VEZ — INSTALAÇÃO (faça apenas uma vez)
+════════════════════════════════════════════════════════════
+
+  1. Instale o Docker Desktop (link acima)
+  2. Reinicie o computador
+  3. Abra o Docker Desktop e aguarde o ícone ficar verde
+  4. Clique direito em INSTALAR.ps1
+     → "Executar com o Windows PowerShell"
+  5. Se pedir permissão, clique em "Sim"
+  6. Aguarde o build (5-10 min na primeira vez)
+  7. O navegador abrirá automaticamente em http://localhost:3000
+
+════════════════════════════════════════════════════════════
+ USO DIÁRIO
+════════════════════════════════════════════════════════════
+
+  ▶ INICIAR.bat   — Duplo clique para ligar o LIFE OS
+  ■ PARAR.bat     — Para o app (libera memória)
+  📋 LOGS.bat     — Ver logs em tempo real
+
+════════════════════════════════════════════════════════════
+ ACESSO
+════════════════════════════════════════════════════════════
+
+  URL:    http://localhost:3000
+  Login:  admin@lifeos.local
+  Senha:  Admin@12345
+
+  (Mude a senha após o primeiro acesso)
+
+════════════════════════════════════════════════════════════
+ PROBLEMAS COMUNS
+════════════════════════════════════════════════════════════
+
+  "Docker não está rodando"
+  → Abra o Docker Desktop pela bandeja do sistema (canto direito
+    da barra de tarefas) e aguarde o ícone ficar verde
+
+  "Porta 3000 em uso"
+  → Abra o PowerShell e rode: netstat -aon | findstr :3000
+    Feche o programa que está usando a porta
+
+  "Erro no build"
+  → Certifique-se que o Docker Desktop está em execução
+  → Rode INSTALAR.ps1 novamente
+
+  Precisa resetar tudo?
+  → Execute RESETAR_BANCO.bat (APAGA todos os dados)
