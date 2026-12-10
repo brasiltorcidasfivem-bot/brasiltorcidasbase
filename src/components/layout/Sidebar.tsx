@@ -8,7 +8,7 @@ import { cn, getInitials } from "@/lib/utils";
 import {
   LayoutDashboard, DollarSign, Users, Code2, Video,
   Briefcase, Calendar, Settings, LogOut, Zap,
-  ChevronLeft, ChevronRight, Menu,
+  ChevronLeft, ChevronRight, Clapperboard,
 } from "lucide-react";
 
 const NAV_ITEMS = [
@@ -19,6 +19,8 @@ const NAV_ITEMS = [
   { href: "/lives", icon: Video, label: "Lives & Conteúdo" },
   { href: "/projetos", icon: Briefcase, label: "Projetos & Negócios" },
   { href: "/rotina", icon: Calendar, label: "Rotina" },
+  { href: "/comunidade", icon: Users, label: "Comunidade" },
+  { href: "/creator", icon: Clapperboard, label: "Creator Tools" },
 ];
 
 export function Sidebar() {
