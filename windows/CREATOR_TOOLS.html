@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🎬 Creator Tools</title>
+<style>
+:root{--bg:#0A0A0F;--s1:#111118;--s2:#1a1a24;--s3:#22222f;--border:rgba(255,255,255,0.07);--text:#F0F0F5;--muted:#6B7280;--primary:#F97316;--green:#22c55e;--red:#ef4444;--blue:#3b82f6;--yellow:#eab308}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}
+body{display:flex;flex-direction:column;overflow:hidden}
+.card{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:18px}
+.input{background:var(--s2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 13px;font-size:13px;outline:none;width:100%;font-family:inherit}
+.input:focus{border-color:var(--primary)}
+.btn{border:none;border-radius:8px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:.15s;font-family:inherit}
+.btn-p{background:var(--primary);color:#fff}.btn-p:hover{opacity:.85}.btn-p:disabled{opacity:.4;cursor:not-allowed}
+.btn-g{background:transparent;color:var(--muted);border:1px solid var(--border)}.btn-g:hover{background:var(--s2);color:var(--text)}
+.btn-s{background:var(--green);color:#fff}.btn-s:hover{opacity:.85}
+.tab{padding:10px 18px;font-size:13px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);transition:.15s;white-space:nowrap;background:none;border-top:none;border-left:none;border-right:none;font-family:inherit}
+.tab.on{color:var(--primary);border-bottom-color:var(--primary)}
+.tab:hover:not(.on){color:var(--text)}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.b-p{background:rgba(249,115,22,.15);color:var(--primary)}.b-s{background:var(--s3);color:var(--muted)}.b-ok{background:rgba(34,197,94,.15);color:var(--green)}.b-w{background:rgba(234,179,8,.15);color:var(--yellow)}.b-i{background:rgba(59,130,246,.15);color:var(--blue)}
+.spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;flex-shrink:0}
+@keyframes sp{to{transform:rotate(360deg)}}
+.chip{background:rgba(249,115,22,.1);color:var(--primary);border:1px solid rgba(249,115,22,.2);border-radius:20px;padding:4px 12px;font-size:12px;font-weight:600;cursor:pointer;transition:.15s;display:inline-block}.chip:hover{background:rgba(249,115,22,.2)}
+.tag-pill{background:var(--s2);border:1px solid var(--border);border-radius:20px;padding:3px 10px;font-size:11px;color:var(--muted);cursor:pointer;transition:.15s;display:inline-block}.tag-pill:hover{color:var(--text);background:var(--s3)}
+.pbar{height:5px;background:var(--s3);border-radius:99px;overflow:hidden}.pbar-f{height:100%;background:var(--primary);border-radius:99px;transition:width .2s}
+.row{display:flex;gap:10px;align-items:center}
+.err{color:var(--red);font-size:12px;margin-top:6px}
+#header{background:var(--s1);border-bottom:1px solid var(--border);flex-shrink:0}
+#tabs{display:flex;gap:0;overflow-x:auto;padding:0 20px}
+#screens{flex:1;overflow:hidden}
+.screen{display:none;height:100%;overflow-y:auto;padding:20px}
+.screen.on{display:block}
+details>summary{cursor:pointer;list-style:none;user-select:none}.details>summary::-webkit-details-marker{display:none}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--green);color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:600;animation:fadeup .3s ease;z-index:999;pointer-events:none}
+@keyframes fadeup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+img.thumb{border-radius:10px;object-fit:cover}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div style="padding:16px 20px 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+    <div style="width:36px;height:36px;background:var(--primary);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">🎬</div>
+    <div>
+      <div style="font-size:17px;font-weight:800;">Creator Tools</div>
+      <div style="font-size:11px;color:var(--muted);">Analise canais · Extraia hashtags · Remova áudio</div>
+    </div>
+    <div style="margin-left:auto;display:flex;gap:8px;align-items:center;">
+      <span id="api-status" class="badge b-s">Sem API Key</span>
+      <button class="btn btn-g" style="font-size:11px;padding:5px 10px;" onclick="showTab('config')">⚙️ Config</button>
+    </div>
+  </div>
+  <div id="tabs">
+    <button class="tab on"  onclick="showTab('canal')">📊 Canal</button>
+    <button class="tab"     onclick="showTab('video')">🔍 Vídeo</button>
+    <button class="tab"     onclick="showTab('audio')">🔇 Áudio</button>
+    <button class="tab"     onclick="showTab('config')">⚙️ Config</button>
+  </div>
+</div>
+
+<div id="screens">
+
+<!-- ══ CANAL ══ -->
+<div id="s-canal" class="screen on">
+<div style="max-width:900px;display:flex;flex-direction:column;gap:14px;">
+  <div class="card">
+    <div style="font-size:14px;font-weight:700;margin-bottom:10px;">📊 Analisar Canal YouTube</div>
+    <div class="row">
+      <input class="input" id="channel-url" placeholder="https://youtube.com/@seucanal" onkeydown="if(event.key==='Enter')analyzeChannel()">
+      <button class="btn btn-p" id="btn-canal" onclick="analyzeChannel()">Analisar</button>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:5px;">⚠️ Requer YouTube API Key — configure na aba ⚙️</div>
+    <div id="canal-err" class="err"></div>
+  </div>
+  <div id="canal-result" style="display:none;flex-direction:column;gap:14px;"></div>
+  <div id="canal-empty" class="card" style="text-align:center;padding:40px;color:var(--muted);">
+    <div style="font-size:40px;margin-bottom:10px;">📊</div>
+    <div style="font-weight:600;margin-bottom:4px;">Cole a URL do canal e clique em Analisar</div>
+    <div style="font-size:12px;">Ex: https://youtube.com/@MrBeast</div>
+  </div>
+</div>
+</div>
+
+<!-- ══ VÍDEO ══ -->
+<div id="s-video" class="screen">
+<div style="max-width:900px;display:flex;flex-direction:column;gap:14px;">
+  <div class="card">
+    <div style="font-size:14px;font-weight:700;margin-bottom:4px;">🔍 Extrair Metadados do Vídeo</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:10px;">YouTube · TikTok · Instagram · Twitter/X · Twitch · +1000 plataformas</div>
+    <div class="row">
+      <input class="input" id="video-url" placeholder="https://youtube.com/watch?v=... ou https://tiktok.com/..." onkeydown="if(event.key==='Enter')extractVideo()">
+      <button class="btn btn-p" id="btn-video" onclick="extractVideo()">Extrair</button>
+    </div>
+    <div id="video-err" class="err"></div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;padding:2px 0;">
+        📝 Colar descrição manualmente (funciona sem API Key)
+        <span style="font-size:10px;color:var(--muted);font-weight:400;margin-left:auto;">▾ expandir</span>
+      </summary>
+      <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
+        <textarea class="input" id="manual-desc" rows="5" placeholder="Cole aqui a descrição completa do vídeo (com hashtags, tags, etc)..." style="resize:vertical;"></textarea>
+        <button class="btn btn-g" onclick="extractFromText()">🔍 Extrair hashtags do texto</button>
+      </div>
+    </details>
+  </div>
+
+  <div id="video-result" style="display:none;flex-direction:column;gap:14px;"></div>
+  <div id="video-empty" class="card" style="text-align:center;padding:40px;color:var(--muted);">
+    <div style="font-size:40px;margin-bottom:10px;">🔍</div>
+    <div style="font-weight:600;margin-bottom:4px;">Cole a URL de qualquer vídeo</div>
+    <div style="font-size:12px;">Extrai hashtags, tags, título, thumbnail e descrição</div>
+  </div>
+</div>
+</div>
+
+<!-- ══ ÁUDIO ══ -->
+<div id="s-audio" class="screen">
+<div style="max-width:700px;display:flex;flex-direction:column;gap:14px;">
+  <div class="card" style="border-color:rgba(59,130,246,.2);background:rgba(59,130,246,.03);">
+    <div style="font-size:13px;font-weight:700;color:var(--blue);margin-bottom:6px;">ℹ️ Remove áudio 100% no seu computador</div>
+    <p style="font-size:12px;color:var(--muted);line-height:1.6;">O vídeo não é enviado para nenhum servidor. O processamento acontece direto no navegador usando Canvas + MediaRecorder. Depois adicione uma música royalty-free.</p>
+  </div>
+
+  <div class="card">
+    <div style="font-size:14px;font-weight:700;margin-bottom:14px;">📂 Selecionar Vídeo</div>
+    <div id="dropzone" onclick="document.getElementById('video-file').click()"
+      style="border:2px dashed var(--border);border-radius:12px;padding:40px;text-align:center;cursor:pointer;transition:.2s;"
+      onmouseover="this.style.borderColor='rgba(249,115,22,.5)';this.style.background='rgba(249,115,22,.04)'"
+      onmouseout="this.style.borderColor='var(--border)';this.style.background=''"
+      ondragover="event.preventDefault();this.style.borderColor='var(--primary)'"
+      ondrop="handleDrop(event)">
+      <input type="file" id="video-file" accept="video/*" style="display:none" onchange="handleFile(this.files[0])">
+      <div id="dz-content">
+        <div style="font-size:36px;margin-bottom:10px;">🎬</div>
+        <div style="font-weight:600;">Arraste o vídeo aqui ou clique</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">MP4, MOV, AVI, MKV, WebM</div>
+      </div>
+    </div>
+
+    <div id="audio-controls" style="display:none;margin-top:14px;flex-direction:column;gap:10px;">
+      <div id="file-info" style="background:var(--s2);border-radius:10px;padding:12px;font-size:12px;"></div>
+      <button class="btn btn-p" id="btn-remove" onclick="removeAudio()" style="justify-content:center;">🔇 Remover Áudio</button>
+      <div id="audio-progress" style="display:none;background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:14px;">
+        <div style="font-size:12px;font-weight:600;margin-bottom:8px;" id="prog-label">Processando...</div>
+        <div class="pbar"><div class="pbar-f" id="prog-bar" style="width:0%;"></div></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;">O navegador está processando frame a frame. Vídeos maiores levam mais tempo.</div>
+      </div>
+    </div>
+
+    <div id="audio-result" style="display:none;margin-top:14px;padding:16px;background:rgba(34,197,94,.05);border:1px solid rgba(34,197,94,.2);border-radius:12px;">
+      <div style="font-size:13px;font-weight:700;color:var(--green);margin-bottom:10px;">✅ Pronto! Clique para baixar:</div>
+      <button class="btn btn-s" id="btn-download" onclick="doDownload()" style="justify-content:center;width:100%;">⬇️ Baixar vídeo sem áudio</button>
+    </div>
+    <div id="audio-err" class="err"></div>
+  </div>
+
+  <div class="card" style="border-color:rgba(234,179,8,.15);background:rgba(234,179,8,.03);">
+    <div style="font-size:13px;font-weight:700;color:var(--yellow);margin-bottom:8px;">🎵 Músicas royalty-free (sem copyright)</div>
+    <div style="display:flex;flex-direction:column;gap:7px;">
+      <a href="https://studio.youtube.com/channel/music" target="_blank" style="color:var(--primary);font-size:13px;">→ YouTube Audio Library (100% gratuito)</a>
+      <a href="https://pixabay.com/music/" target="_blank" style="color:var(--primary);font-size:13px;">→ Pixabay Music (gratuito)</a>
+      <a href="https://uppbeat.io" target="_blank" style="color:var(--primary);font-size:13px;">→ Uppbeat (gratuito com crédito)</a>
+      <a href="https://www.epidemicsound.com" target="_blank" style="color:var(--primary);font-size:13px;">→ Epidemic Sound (pago, profissional)</a>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══ CONFIG ══ -->
+<div id="s-config" class="screen">
+<div style="max-width:600px;display:flex;flex-direction:column;gap:14px;">
+  <div class="card">
+    <div style="font-size:15px;font-weight:800;margin-bottom:4px;">🔑 YouTube Data API v3</div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.6;">Necessária para analisar canais e vídeos do YouTube com dados completos (views, likes, inscritos, tags). Gratuita com 10.000 requisições/dia.</p>
+    <label style="font-size:11px;font-weight:600;color:var(--muted);display:block;margin-bottom:6px;">YOUTUBE API KEY</label>
+    <input class="input" id="api-key-input" type="password" placeholder="AIzaSy..." autocomplete="off">
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <button class="btn btn-p" onclick="saveKey()">💾 Salvar</button>
+      <button class="btn btn-g" onclick="clearKey()">🗑️ Remover</button>
+    </div>
+    <div style="margin-top:12px;padding:12px;background:var(--s2);border-radius:8px;font-size:11px;color:var(--muted);line-height:1.8;">
+      <strong style="color:var(--text);">Como obter gratuitamente:</strong><br>
+      1. Acesse: <a href="https://console.cloud.google.com" target="_blank" style="color:var(--primary);">console.cloud.google.com</a><br>
+      2. Crie um projeto → "APIs e serviços" → "Ativar APIs"<br>
+      3. Busque <strong style="color:var(--text);">"YouTube Data API v3"</strong> → Ativar<br>
+      4. "Credenciais" → "Criar credencial" → "Chave de API"
+    </div>
+  </div>
+  <div class="card">
+    <div style="font-size:13px;font-weight:700;margin-bottom:8px;">ℹ️ O que funciona sem API Key</div>
+    <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;">
+      <div>❌ Análise completa de canal (precisa de key)</div>
+      <div>✅ Info básica do vídeo via noembed.com</div>
+      <div>✅ Extração de hashtags da descrição (colar manual)</div>
+      <div>✅ Remover áudio de qualquer vídeo</div>
+    </div>
+  </div>
+</div>
+</div>
+
+</div><!-- /screens -->
+
+<script>
+// ── STATE ──
+let apiKey = localStorage.getItem('ct_api_key') || '';
+let pendingBlob = null;
+let pendingName = '';
+updateApiStatus();
+if(apiKey) document.getElementById('api-key-input').value = apiKey;
+
+function updateApiStatus(){
+  const el = document.getElementById('api-status');
+  if(apiKey){ el.textContent='API Key ✓'; el.className='badge b-ok'; }
+  else { el.textContent='Sem API Key'; el.className='badge b-s'; }
+}
+
+function saveKey(){
+  const v = document.getElementById('api-key-input').value.trim();
+  if(!v){ toast('Cole sua API Key primeiro','#eab308'); return; }
+  apiKey = v; localStorage.setItem('ct_api_key',v);
+  updateApiStatus(); toast('API Key salva! ✓');
+}
+function clearKey(){
+  apiKey=''; localStorage.removeItem('ct_api_key');
+  document.getElementById('api-key-input').value='';
+  updateApiStatus(); toast('API Key removida','#eab308');
+}
+
+// ── TABS ──
+function showTab(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('s-'+id).classList.add('on');
+  const labels={canal:'Canal',video:'Vídeo',audio:'Áudio',config:'Config'};
+  document.querySelectorAll('.tab').forEach(t=>{
+    if(t.textContent.includes(labels[id])) t.classList.add('on');
+  });
+}
+
+// ── TOAST ──
+function toast(msg,bg='var(--green)'){
+  const el=document.createElement('div');
+  el.className='toast'; el.textContent=msg; el.style.background=bg;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),2200);
+}
+
+// ── FORMAT ──
+function fmtN(n){
+  if(!n||isNaN(n))return'0'; n=Number(n);
+  if(n>=1e9)return(n/1e9).toFixed(1)+'B';
+  if(n>=1e6)return(n/1e6).toFixed(1)+'M';
+  if(n>=1e3)return(n/1e3).toFixed(1)+'K';
+  return String(n);
+}
+function fmtDur(s){
+  if(!s)return'—';
+  const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;
+  if(h>0)return`${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+  return`${m}:${String(sec).padStart(2,'0')}`;
+}
+function fmtDate(d){
+  if(!d||d.length<8)return'—';
+  return`${d.slice(6,8)}/${d.slice(4,6)}/${d.slice(0,4)}`;
+}
+function parseDur(iso){
+  if(!iso)return 0;
+  const m=iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if(!m)return 0;
+  return(parseInt(m[1]||0)*3600)+(parseInt(m[2]||0)*60)+parseInt(m[3]||0);
+}
+
+// ── HASHTAGS ──
+function parseHashtags(text){
+  if(!text)return[];
+  const matches=text.match(/#[\wÀ-ÿ一-龥]+/g)||[];
+  const seen=new Set(); const res=[];
+  for(const h of matches){
+    const low=h.toLowerCase();
+    if(!seen.has(low)){seen.add(low);res.push(h);}
+  }
+  return res;
+}
+function extractFromText(){
+  const text=document.getElementById('manual-desc').value;
+  if(!text.trim()){ toast('Cole uma descrição primeiro','#eab308'); return; }
+  const hashtags=parseHashtags(text);
+  if(!hashtags.length){ toast('Nenhuma hashtag (#) encontrada no texto','#eab308'); return; }
+  const allWords=(text.match(/\b[\w]{3,}\b/g)||[]);
+  const seen=new Set(); const tags=[];
+  for(const w of allWords){ if(!seen.has(w.toLowerCase())){seen.add(w.toLowerCase());tags.push(w);} }
+  renderVideoResult({title:'Extraído do texto colado',channel:'',thumbnail:'',
+    views:'—',likes:'—',duration:'—',uploadDate:'—',description:text,hashtags,tags:tags.slice(0,40)});
+  document.getElementById('video-empty').style.display='none';
+  document.getElementById('video-result').style.display='flex';
+}
+
+// ── CANAL ──
+async function analyzeChannel(){
+  const url=document.getElementById('channel-url').value.trim();
+  if(!url)return;
+  if(!apiKey){ document.getElementById('canal-err').textContent='⚠️ Configure a YouTube API Key na aba ⚙️'; return; }
+  const btn=document.getElementById('btn-canal');
+  document.getElementById('canal-err').textContent='';
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span>Analisando...';
+  document.getElementById('canal-result').style.display='none';
+  document.getElementById('canal-empty').style.display='none';
+  try{
+    let channelId=null;
+    const handleMatch=url.match(/@([\w.%-]+)/);
+    const idMatch=url.match(/channel\/(UC[\w-]+)/);
+    if(idMatch){ channelId=idMatch[1]; }
+    else if(handleMatch){
+      const r=await fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&forHandle=${handleMatch[1]}&key=${apiKey}`);
+      const d=await r.json();
+      if(d.error)throw new Error(d.error.message);
+      if(!d.items?.length)throw new Error('Canal não encontrado. Verifique a URL.');
+      channelId=d.items[0].id;
+    }
+    if(!channelId)throw new Error('URL inválida. Use https://youtube.com/@handle');
+    const cr=await fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${channelId}&key=${apiKey}`);
+    const cd=await cr.json();
+    if(cd.error)throw new Error(cd.error.message);
+    const ch=cd.items?.[0];
+    if(!ch)throw new Error('Canal não encontrado');
+    const vr=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channelId}&order=viewCount&maxResults=20&type=video&key=${apiKey}`);
+    const vd=await vr.json();
+    const videoIds=(vd.items||[]).map(v=>v.id.videoId).join(',');
+    let videos=[];
+    if(videoIds){
+      const sr=await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${videoIds}&key=${apiKey}`);
+      const sd=await sr.json();
+      videos=(sd.items||[]).map(v=>({
+        id:v.id,title:v.snippet.title,
+        url:`https://youtube.com/watch?v=${v.id}`,
+        thumbnail:v.snippet.thumbnails?.medium?.url||'',
+        views:fmtN(v.statistics?.viewCount),
+        likes:fmtN(v.statistics?.likeCount),
+        duration:fmtDur(parseDur(v.contentDetails?.duration)),
+        uploadDate:fmtDate((v.snippet.publishedAt||'').replace(/-/g,'').slice(0,8)),
+        channel:v.snippet.channelTitle,
+        rawViews:parseInt(v.statistics?.viewCount||0),
+      })).sort((a,b)=>b.rawViews-a.rawViews);
+    }
+    renderChannelResult(ch,videos);
+  }catch(e){
+    document.getElementById('canal-err').textContent=e.message||'Erro ao analisar canal';
+    document.getElementById('canal-empty').style.display='block';
+  }finally{ btn.disabled=false; btn.innerHTML='Analisar'; }
+}
+
+function renderChannelResult(ch,videos){
+  const el=document.getElementById('canal-result');
+  const stats=ch.statistics||{};
+  const snip=ch.snippet||{};
+  const thumb=snip.thumbnails?.high?.url||snip.thumbnails?.default?.url||'';
+  el.innerHTML=`
+  <div class="card" style="display:flex;gap:16px;align-items:flex-start;">
+    ${thumb?`<img src="${thumb}" class="thumb" width="70" height="70" style="border-radius:50%;flex-shrink:0;">`:''}
+    <div style="flex:1;min-width:0;">
+      <div style="font-size:17px;font-weight:800;margin-bottom:4px;">${esc(snip.title||'—')}</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">${esc((snip.description||'').slice(0,160))}</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        ${[['Inscritos',fmtN(stats.subscriberCount),'var(--primary)'],['Visualizações',fmtN(stats.viewCount),'var(--blue)'],['Vídeos',fmtN(stats.videoCount),'var(--green)']].map(([l,v,c])=>`
+        <div style="background:var(--s2);border-radius:10px;padding:10px 16px;text-align:center;">
+          <div style="font-size:18px;font-weight:800;color:${c};">${v}</div>
+          <div style="font-size:10px;color:var(--muted);">${l}</div>
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div style="font-size:13px;font-weight:700;margin-bottom:14px;">🏆 Mais Vistos <span class="badge b-p">${videos.length}</span></div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      ${videos.map((v,i)=>`
+      <div style="display:flex;gap:12px;align-items:center;background:var(--s2);border-radius:12px;padding:10px 12px;cursor:pointer;"
+        onmouseover="this.style.background='var(--s3)'" onmouseout="this.style.background='var(--s2)'"
+        onclick="useVideoUrl('${v.url}')">
+        <span style="font-size:18px;font-weight:900;color:var(--muted);width:24px;text-align:center;">${i+1}</span>
+        ${v.thumbnail?`<img src="${v.thumbnail}" class="thumb" width="88" height="52" style="flex-shrink:0;">`:''}
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(v.title)}</div>
+          <div style="display:flex;gap:10px;margin-top:4px;font-size:11px;color:var(--muted);">
+            <span>👁 ${v.views}</span><span>👍 ${v.likes}</span><span>⏱ ${v.duration}</span><span>📅 ${v.uploadDate}</span>
+          </div>
+        </div>
+        <button class="btn btn-g" style="font-size:11px;padding:5px 10px;flex-shrink:0;" onclick="event.stopPropagation();useVideoUrl('${v.url}')">Extrair →</button>
+      </div>`).join('')}
+    </div>
+  </div>`;
+  el.style.display='flex';
+}
+
+function useVideoUrl(url){
+  document.getElementById('video-url').value=url;
+  showTab('video');
+  setTimeout(extractVideo,80);
+}
+
+// ── VÍDEO ──
+async function extractVideo(){
+  const url=document.getElementById('video-url').value.trim();
+  if(!url)return;
+  const btn=document.getElementById('btn-video');
+  document.getElementById('video-err').textContent='';
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span>Extraindo...';
+  document.getElementById('video-result').style.display='none';
+  document.getElementById('video-empty').style.display='none';
+  try{
+    if(apiKey&&(url.includes('youtube.com')||url.includes('youtu.be'))){
+      const vidIdMatch=url.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/);
+      if(vidIdMatch){
+        const r=await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${vidIdMatch[1]}&key=${apiKey}`);
+        const d=await r.json();
+        if(!d.error&&d.items?.length){
+          const v=d.items[0]; const snip=v.snippet; const stats=v.statistics;
+          const desc=snip.description||'';
+          const hashtags=parseHashtags(desc+' '+snip.title);
+          const tags=(snip.tags||[]).filter(t=>!t.startsWith('#'));
+          renderVideoResult({title:snip.title,channel:snip.channelTitle,
+            thumbnail:snip.thumbnails?.high?.url||snip.thumbnails?.medium?.url||'',
+            views:fmtN(stats?.viewCount),likes:fmtN(stats?.likeCount),
+            duration:fmtDur(parseDur(v.contentDetails?.duration)),
+            uploadDate:fmtDate((snip.publishedAt||'').replace(/-/g,'').slice(0,8)),
+            description:desc,hashtags,tags});
+          document.getElementById('video-result').style.display='flex';
+          return;
+        }
+      }
+    }
+    // Fallback: noembed
+    const r=await fetch(`https://noembed.com/embed?url=${encodeURIComponent(url)}`);
+    const d=await r.json();
+    if(d.error||!d.title)throw new Error('Vídeo não encontrado. Cole a descrição manualmente abaixo ↓');
+    const hashtags=parseHashtags(d.title+' '+(d.author_name||''));
+    renderVideoResult({title:d.title,channel:d.author_name||'—',thumbnail:d.thumbnail_url||'',
+      views:'—',likes:'—',duration:'—',uploadDate:'—',
+      description:'Cole a descrição abaixo para extrair hashtags completas.',
+      hashtags,tags:[],partial:true});
+    document.getElementById('video-result').style.display='flex';
+  }catch(e){
+    document.getElementById('video-err').textContent=e.message||'Erro ao extrair dados';
+    document.getElementById('video-empty').style.display='block';
+  }finally{ btn.disabled=false; btn.innerHTML='Extrair'; }
+}
+
+function renderVideoResult(data){
+  const el=document.getElementById('video-result');
+  const H=data.hashtags||[]; const T=data.tags||[];
+  el.innerHTML=`
+  <div class="card" style="display:flex;gap:14px;align-items:flex-start;">
+    ${data.thumbnail?`<img src="${data.thumbnail}" class="thumb" width="140" height="88" style="flex-shrink:0;">`:''}
+    <div style="flex:1;min-width:0;">
+      <div style="font-size:14px;font-weight:800;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${esc(data.title)}</div>
+      ${data.channel?`<div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${esc(data.channel)}</div>`:''}
+      <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);">
+        ${data.views!=='—'?`<span>👁 ${data.views}</span>`:''}
+        ${data.likes!=='—'?`<span>👍 ${data.likes}</span>`:''}
+        ${data.duration!=='—'?`<span>⏱ ${data.duration}</span>`:''}
+        ${data.uploadDate!=='—'?`<span>📅 ${data.uploadDate}</span>`:''}
+      </div>
+      ${data.partial?`<div style="font-size:11px;color:var(--yellow);margin-top:6px;">⚠️ Dados parciais (sem API Key). Cole a descrição na aba acima para extrair mais hashtags.</div>`:''}
+    </div>
+  </div>
+  ${H.length?`
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <div style="font-size:13px;font-weight:700;"># Hashtags <span class="badge b-p">${H.length}</span></div>
+      <button class="btn btn-g" style="font-size:11px;padding:5px 10px;" onclick="copyText('${H.join(' ')}','${H.length} hashtags copiadas! ✓')">📋 Copiar todas</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+      ${H.map(h=>`<span class="chip" onclick="copyText('${h}','Copiado: ${h}')" title="Clique para copiar">${esc(h)}</span>`).join('')}
+    </div>
+  </div>`:''}
+  ${T.length?`
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <div style="font-size:13px;font-weight:700;">🏷️ Tags <span class="badge b-s">${T.length}</span></div>
+      <button class="btn btn-g" style="font-size:11px;padding:5px 10px;" onclick="copyText('${T.join(', ')}','Tags copiadas!')">📋 Copiar</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px;">
+      ${T.map(t=>`<span class="tag-pill" onclick="copyText('${esc(t)}','Copiado!')">${esc(t)}</span>`).join('')}
+    </div>
+  </div>`:''}
+  ${data.description&&!data.description.includes('Cole a descrição')?`
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <div style="font-size:13px;font-weight:700;">📝 Descrição</div>
+      <button class="btn btn-g" style="font-size:11px;padding:5px 10px;" id="btn-copy-desc">📋 Copiar</button>
+    </div>
+    <pre style="font-size:11px;color:var(--muted);white-space:pre-wrap;line-height:1.6;max-height:180px;overflow-y:auto;" id="desc-text">${esc(data.description)}</pre>
+  </div>`:''}
+  <div class="card" style="border-color:rgba(234,179,8,.15);background:rgba(234,179,8,.03);">
+    <div style="font-size:13px;font-weight:700;color:var(--yellow);margin-bottom:6px;">💡 Dica de criador</div>
+    <p style="font-size:12px;color:var(--muted);line-height:1.6;">Use essas hashtags e o tema para criar seu <strong style="color:var(--text);">próprio conteúdo original</strong>. Grave seu vídeo sobre o mesmo assunto, use as hashtags extraídas e dê crédito se necessário.</p>
+  </div>`;
+  // Bind description copy
+  const btn=el.querySelector('#btn-copy-desc');
+  if(btn){ const desc=el.querySelector('#desc-text'); btn.onclick=()=>copyText(desc.textContent,'Descrição copiada! ✓'); }
+}
+
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function copyText(text,msg='Copiado! ✓'){
+  navigator.clipboard.writeText(text).then(()=>toast(msg)).catch(()=>{
+    const ta=document.createElement('textarea'); ta.value=text;
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta); toast(msg);
+  });
+}
+
+// ── ÁUDIO ──
+function handleDrop(e){
+  e.preventDefault(); const f=e.dataTransfer.files[0]; if(f)handleFile(f);
+}
+function handleFile(file){
+  if(!file)return;
+  pendingBlob=null; pendingName='';
+  document.getElementById('dz-content').innerHTML=`
+    <div style="font-size:28px;margin-bottom:8px;">🎬</div>
+    <div style="font-weight:700;">${esc(file.name)}</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:2px;">${(file.size/1024/1024).toFixed(1)} MB</div>`;
+  document.getElementById('file-info').innerHTML=`<span style="color:var(--green);font-weight:600;">✓</span> ${esc(file.name)} · ${(file.size/1024/1024).toFixed(1)} MB`;
+  document.getElementById('audio-controls').style.display='flex';
+  document.getElementById('audio-result').style.display='none';
+  document.getElementById('audio-err').textContent='';
+  window._videoFile=file;
+}
+
+function removeAudio(){
+  const file=window._videoFile;
+  if(!file)return;
+  const btn=document.getElementById('btn-remove');
+  const prog=document.getElementById('audio-progress');
+  const errEl=document.getElementById('audio-err');
+  const result=document.getElementById('audio-result');
+  errEl.textContent=''; result.style.display='none';
+  btn.disabled=true; prog.style.display='block';
+
+  const videoEl=document.createElement('video');
+  videoEl.muted=true;
+  videoEl.src=URL.createObjectURL(file);
+
+  videoEl.onloadedmetadata=()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=videoEl.videoWidth||1280;
+    canvas.height=videoEl.videoHeight||720;
+    const ctx=canvas.getContext('2d');
+    const stream=canvas.captureStream(30);
+    const supported=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+    const mimeType=supported.find(t=>MediaRecorder.isTypeSupported(t))||'video/webm';
+    const recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:4_000_000});
+    const chunks=[];
+    recorder.ondataavailable=e=>{ if(e.data.size>0)chunks.push(e.data); };
+    recorder.onstop=()=>{
+      pendingBlob=new Blob(chunks,{type:mimeType});
+      pendingName=file.name.replace(/\.[^.]+$/,'')+'-sem-audio.webm';
+      document.getElementById('btn-download').textContent=`⬇️ Baixar ${pendingName}`;
+      result.style.display='block';
+      btn.disabled=false; prog.style.display='none';
+      setProgress(100,'Concluído! ✓');
+    };
+    const duration=videoEl.duration;
+    let lastTime=-1;
+    recorder.start(100); videoEl.play();
+    function drawFrame(){
+      if(videoEl.paused||videoEl.ended){ recorder.stop(); return; }
+      if(videoEl.currentTime!==lastTime){
+        lastTime=videoEl.currentTime;
+        ctx.drawImage(videoEl,0,0,canvas.width,canvas.height);
+        const pct=Math.round((videoEl.currentTime/duration)*100);
+        setProgress(pct,`Processando... ${pct}%`);
+      }
+      requestAnimationFrame(drawFrame);
+    }
+    videoEl.onplay=()=>requestAnimationFrame(drawFrame);
+  };
+  videoEl.onerror=()=>{
+    errEl.textContent='Erro ao carregar o vídeo. Tente outro formato.';
+    btn.disabled=false; prog.style.display='none';
+  };
+}
+
+function setProgress(pct,label){
+  document.getElementById('prog-bar').style.width=pct+'%';
+  document.getElementById('prog-label').textContent=label;
+}
+
+function doDownload(){
+  if(!pendingBlob){ toast('Processe um vídeo primeiro','#eab308'); return; }
+  const url=URL.createObjectURL(pendingBlob);
+  const a=document.createElement('a'); a.href=url; a.download=pendingName;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
+  toast('Download iniciado! ✓');
+}
+</script>
+</body>
+</html>
